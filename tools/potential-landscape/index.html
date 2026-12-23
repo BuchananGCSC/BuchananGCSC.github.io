@@ -475,7 +475,7 @@
   }
 
   function drawFieldMap(){
-    const w = c2.width, h = c2.height;
+    const s = ctx2.getTransform().a, w = c2.width/s, h = c2.height/s; // size in CSS pixels
     ctx2.clearRect(0,0,w,h);
     const bg2 = css('--bg2');
     ctx2.fillStyle = bg2; ctx2.fillRect(0,0,w,h);
@@ -582,7 +582,7 @@
   }
 
   function draw3D(){
-    const w = c3.width, h = c3.height;
+    const s = ctx3.getTransform().a, w = c3.width/s, h = c3.height/s; // size in CSS pixels
     ctx3.clearRect(0,0,w,h);
     ctx3.fillStyle = css('--bg2'); ctx3.fillRect(0,0,w,h);
 
@@ -611,7 +611,11 @@
     const sideB = Math.cos(theta) >= 0 ? [2,3] : [0,1]; // +y face vs -y face
 
     const cellSize = 26;
-    const cx = w/2, cy = h*0.58;
+    // on a narrow panel, shrink the drawing so its edges stay in view
+    const fit = Math.min(1, w/560);
+    ctx3.save();
+    ctx3.scale(fit, fit);
+    const cx = w/fit/2, cy = h/fit*0.58;
     const barHalf = cellSize*0.42;
     const gridHalfW = (C*cellSize)/2, gridHalfH = (R*cellSize)/2;
 
@@ -680,6 +684,7 @@
       ctx3.fillStyle = col; ctx3.fill();
       ctx3.strokeStyle = 'rgba(0,0,0,0.15)'; ctx3.lineWidth=0.6; ctx3.stroke();
     });
+    ctx3.restore();
   }
 
   function update(){
