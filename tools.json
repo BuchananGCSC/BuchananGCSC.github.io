@@ -1,0 +1,23 @@
+{
+  "courses": ["Physics", "Astronomy", "Planetary Science", "Chemistry (ICP)"],
+  "everyday": ["calculator", "curvewright"],
+  "tools": {
+    "calculator": {"name": "Calculator", "text": "Scientific calculator with EE, Ans and memory keys.", "url": "tools/calculator/", "courses": []},
+    "curvewright": {"name": "Curvewright", "text": "Enter data, make graphs and fit curves.", "url": "tools/curvewright/", "courses": []},
+    "trackwright": {"name": "Trackwright", "text": "Measure motion from a video.", "url": "tools/trackwright/", "courses": ["Physics"]},
+    "linearization": {"name": "Linearization Lab", "text": "Practice with graph shapes and linearizing data.", "url": "tools/linearization-lab/", "courses": ["Physics"]},
+    "ws4": {"name": "Accelerated Motion Graph Practice", "text": "Unit 3, Worksheet 4.", "url": "tools/ws4-graph-practice/", "courses": ["Physics"]},
+    "potential": {"name": "Potential Landscape", "text": "Turn voltage readings into a 3D map.", "url": "tools/potential-landscape/", "courses": ["Physics"]},
+    "solarium": {"name": "Solarium", "text": "Record where the Sun is in the sky, for any place and date.", "url": "tools/solarium/", "courses": ["Astronomy"]},
+    "candles": {"name": "Standard Candles", "text": "Find distances with Cepheid variable stars.", "url": "tools/standard-candles/", "courses": ["Astronomy"]},
+    "mystar": {"name": "My Star", "text": "Values for the star you chose, for the Life of a Star poster.", "url": "/mystar/", "courses": ["Astronomy"]},
+    "js9": {"name": "JS9", "text": "Open and measure telescope images.", "url": "/js9/", "courses": ["Astronomy"]},
+    "jupyter": {"name": "JupyterLite", "text": "Python notebooks in your browser.", "url": "/jupyterlite/lab/index.html", "courses": ["Astronomy"]},
+    "tour": {"name": "Tour Skeleton Generator", "text": "Start a WorldWide Telescope tour. Needs your school account.", "url": "https://script.google.com/a/macros/gcsc.k12.in.us/s/AKfycbw-SN0JTZUQUg06Q-TZ1kgBGP-HlaeuSWDLE620eZwAtCYKgPZ6cHPMeszUrNn4jP0o/exec", "courses": ["Astronomy"]},
+    "globe": {"name": "Geoscience Globe", "text": "Explore the geology of Earth, the Moon and Mars.", "url": "/GCSC_Earth/", "courses": ["Planetary Science"]},
+    "climate": {"name": "Exoplanet Climate Simulator", "text": "Test what makes a planet warm, cold or habitable.", "url": "/exoplanet-tools/exoplanet_climate_simulator.html", "courses": ["Planetary Science"]},
+    "orbit": {"name": "Orbital and Planetary Calculator", "text": "Calculations for orbits and planets.", "url": "/exoplanet-tools/exoplanet-orbit-calculator.html", "courses": ["Planetary Science"]},
+    "ionic": {"name": "Writing Ionic Formulas", "text": "Practice combining ions into formulas.", "url": "tools/ionic-formulas/", "courses": ["Chemistry (ICP)"]},
+    "balancing": {"name": "Balancing Act", "text": "Check your own work on balancing equations.", "url": "tools/balancing-act/", "courses": ["Chemistry (ICP)"]}
+  }
+}

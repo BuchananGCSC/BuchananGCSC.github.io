@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solarium</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Annual Motion of the Sun Lab — a solar-position data collection tool for any location on Earth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================== TOKENS ================================ */
+:root{
+  --bg:#f7f3ea;
+  --surface:#ffffff;
+  --surface-alt:#efe6d2;
+  --surface-sunk:#e9dfc7;
+  --text:#241f3d;
+  --text-muted:#6d6690;
+  --border:#ddd0ac;
+  --border-strong:#c9b988;
+  --primary:#2b3a67;
+  --primary-soft:#e4e8f4;
+  --accent:#d9691e;
+  --accent-soft:#f7e2cd;
+  --accent-2:#a83a4c;
+  --grid-altaz:#6d6690;
+  --grid-equatorial:#3e7cb1;
+  --grid-zodiac:#c99a2e;
+  --focus:#3f6fd1;
+  --shadow:0 1px 2px rgba(36,31,61,.06), 0 8px 24px -12px rgba(36,31,61,.18);
+  --radius:14px;
+  --radius-sm:8px;
+  --font-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12142a;
+    --surface:#1a1d3a;
+    --surface-alt:#222646;
+    --surface-sunk:#0f1224;
+    --text:#eef0fb;
+    --text-muted:#a6a4d6;
+    --border:#343361;
+    --border-strong:#454284;
+    --primary:#93a3e8;
+    --primary-soft:#262a52;
+    --accent:#f2a24a;
+    --accent-soft:#3a2c22;
+    --accent-2:#e88a97;
+    --grid-altaz:#a6a4d6;
+    --grid-equatorial:#7fb1e8;
+    --grid-zodiac:#f0c565;
+    --focus:#93a3e8;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px -12px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12142a;
+  --surface:#1a1d3a;
+  --surface-alt:#222646;
+  --surface-sunk:#0f1224;
+  --text:#eef0fb;
+  --text-muted:#a6a4d6;
+  --border:#343361;
+  --border-strong:#454284;
+  --primary:#93a3e8;
+  --primary-soft:#262a52;
+  --accent:#f2a24a;
+  --accent-soft:#3a2c22;
+  --accent-2:#e88a97;
+  --grid-altaz:#a6a4d6;
+  --grid-equatorial:#7fb1e8;
+  --grid-zodiac:#f0c565;
+  --focus:#93a3e8;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px -12px rgba(0,0,0,.55);
+}
+
+/* ============================== BASE =================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light dark;height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  line-height:1.45;
+  min-height:100%;
+}
+/* Single-page layout: the whole app is meant to fit one viewport (iPad,
+   laptop, desktop) with no page scrolling — Location & Time stays pinned
+   visible, the Sky View fills whatever vertical room is left, and Readout /
+   Data Log / Conventions live in popout overlays instead of taking up
+   permanent space. min-height (not a hard height) + a sane min-height on
+   the sky view means a genuinely cramped screen scrolls instead of
+   crushing the sky view unreadably. */
+.app{
+  max-width:1180px;margin:0 auto;padding:14px 16px;
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;gap:12px;
+}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+button,select,input{font-family:inherit;color:inherit}
+a{color:var(--primary)}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+
+/* ============================== HEADER ================================= */
+.topbar{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding:4px 4px 2px;flex-wrap:wrap;flex:none;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{
+  width:40px;height:40px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 32% 30%, #ffe3ae, var(--accent) 60%, var(--accent-2) 100%);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+.brand-text h1{font-size:1.5rem}
+.brand-text p{margin:2px 0 0;color:var(--text-muted);font-size:.86rem}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:var(--radius-sm);padding:8px 12px;font-size:.82rem;font-weight:600;
+  cursor:pointer;display:flex;align-items:center;gap:6px;
+}
+.icon-btn:hover{border-color:var(--border-strong)}
+.icon-btn .badge{
+  background:var(--accent);color:#2a1400;border-radius:999px;padding:1px 7px;
+  font-size:.72rem;font-weight:800;line-height:1.4;
+}
+
+/* ============================== CARDS ==================================== */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;
+}
+.card h2{font-size:1.02rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;flex:none}
+.eyebrow{text-transform:uppercase;letter-spacing:.09em;font-size:.68rem;font-weight:700;color:var(--text-muted)}
+
+/* ============================== OVERLAYS ================================= */
+/* Readout, Data Log, and Conventions are popout overlays rather than
+   permanent page real estate — keeps Location & Time + Sky View fitting in
+   one viewport while still making the fuller detail one tap away. */
+.overlay-backdrop{
+  position:fixed;inset:0;background:rgba(20,17,10,.45);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.overlay-backdrop.show{display:flex}
+.overlay-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);width:100%;max-width:760px;max-height:85vh;max-height:85dvh;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.overlay-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 18px;border-bottom:1px solid var(--border);flex:none;
+}
+.overlay-head h2{font-size:1.05rem}
+.overlay-close{
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);
+  border-radius:999px;width:30px;height:30px;font-size:.95rem;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;
+}
+.overlay-close:hover{border-color:var(--border-strong)}
+.overlay-body{padding:16px 18px;overflow:auto}
+.overlay-body p:last-child{margin-bottom:0}
+
+/* ============================== FORM CONTROLS =========================== */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+.compact-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.compact-row .field{margin-bottom:0;flex:1 1 100px}
+.compact-row .cf-name{flex:2.2 1 200px}
+select,input[type="date"],input[type="time"],input[type="number"],input[type="text"]{
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);
+  border-radius:var(--radius-sm);padding:9px 10px;font-size:.92rem;width:100%;
+}
+select:focus,input:focus{border-color:var(--focus)}
+input:disabled{opacity:.55;cursor:not-allowed}
+.hint{font-size:.74rem;color:var(--text-muted);margin-top:2px}
+.btn{
+  border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);
+  border-radius:var(--radius-sm);padding:10px 14px;font-weight:700;font-size:.86rem;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;
+}
+.btn:hover{filter:brightness(1.03)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#2a1400}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn-sm{padding:7px 10px;font-size:.78rem;flex:1}
+
+/* Toggle pills (grid/constellation toolbar) */
+.pill-toggle{
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text-muted);
+  border-radius:999px;padding:6px 13px;font-size:.76rem;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.pill-toggle .swatch{width:10px;height:10px;border-radius:3px;display:inline-block;background:currentColor;opacity:.4}
+.pill-toggle[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pill-toggle[aria-pressed="true"] .swatch{opacity:1;background:#fff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ============================== READOUT ================================= */
+.readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.readout-item{
+  background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:10px 12px;
+}
+.readout-item .k{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.readout-item .v{font-family:var(--font-mono);font-size:1.08rem;font-weight:600;margin-top:2px}
+.readout-item.wide{grid-column:1/-1}
+.readout-item.accent .v{color:var(--accent)}
+
+/* ============================== SKY VIEW ================================= */
+/* Fills whatever vertical space is left after the topbar and the pinned
+   Location & Time panel. .sky-canvas-box is sized to an exact pixel square
+   by JS (sizeSkyBox(), on init/resize) — the "largest square that fits" in
+   a flex area isn't reliably solvable with aspect-ratio + max-height/
+   max-width alone once both dimensions are constrained, so JS measures the
+   actual available box and sets width/height directly. */
+.sky-wrap{display:flex;flex-direction:column;flex:1 1 420px;min-height:300px;overflow:hidden}
+.sky-canvas-area{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0}
+.sky-canvas-box{
+  position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);
+  background:#8fb8dd;flex:none;
+}
+.sky-canvas-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sky-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:.78rem;color:var(--text-muted);flex:none}
+.sky-legend span{display:inline-flex;align-items:center;gap:6px}
+.sky-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* ============================== TABLE =================================== */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-sm)}
+table{border-collapse:collapse;width:100%;font-size:.84rem;min-width:640px}
+thead th{
+  position:sticky;top:0;background:var(--surface-alt);text-align:right;padding:8px 10px;
+  font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+thead th:first-child,thead th:nth-child(2){text-align:left}
+tbody td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);white-space:nowrap}
+tbody td:first-child,tbody td:nth-child(2){text-align:left;font-family:var(--font-body)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface-alt)}
+.empty-row td{text-align:center;color:var(--text-muted);font-family:var(--font-body);padding:22px 10px}
+
+/* ============================== MISC ===================================== */
+.obs-wrap{flex:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1>Solarium</h1>
+        <p>Annual Motion of the Sun Lab</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" type="button">🌓 Theme</button>
+      <button class="icon-btn" id="helpToggle" type="button">? Conventions</button>
+      <button class="icon-btn" id="openReadoutBtn" type="button">📊 Readout</button>
+      <button class="icon-btn" id="openLogBtn" type="button">🗒 Data Log <span class="badge" id="logCountBadge">0</span></button>
+    </div>
+  </div>
+
+  <section class="card sky-wrap" aria-label="Sky view">
+    <div class="card-head">
+      <h2>Sky View</h2>
+      <span class="eyebrow mono" id="skyDateLabel"></span>
+    </div>
+    <div class="toolbar" style="margin-bottom:8px" id="overlayToolbar">
+      <button class="pill-toggle" id="toggleAltAz" type="button" aria-pressed="true"><span class="swatch"></span>Alt/Az grid</button>
+      <button class="pill-toggle" id="toggleEquatorial" type="button" aria-pressed="false"><span class="swatch"></span>Equatorial grid</button>
+      <button class="pill-toggle" id="toggleZodiac" type="button" aria-pressed="false"><span class="swatch"></span>Zodiac &amp; ecliptic</button>
+    </div>
+    <div class="sky-canvas-area" id="skyCanvasArea">
+      <div class="sky-canvas-box" id="skyCanvasBox"><canvas id="skyCanvas" width="760" height="760"></canvas></div>
+    </div>
+    <div class="sky-legend" id="skyLegend"></div>
+  </section>
+
+  <section class="card obs-wrap" id="obsPanel" aria-label="Location and time">
+    <div class="card-head"><h2>Location &amp; Time</h2></div>
+    <div class="compact-row" id="locTimeRow">
+      <div class="field cf-name">
+        <label for="locationInput">Location</label>
+        <input type="text" id="locationInput" list="locationList" placeholder="City or landmark…" autocomplete="off">
+        <datalist id="locationList"></datalist>
+      </div>
+      <div class="field">
+        <label for="latInput">Lat (°, + = N)</label>
+        <input type="number" id="latInput" step="0.0001" min="-90" max="90">
+      </div>
+      <div class="field">
+        <label for="lonInput">Lon (°, + = E)</label>
+        <input type="number" id="lonInput" step="0.0001" min="-180" max="180">
+      </div>
+      <div class="field" id="utcOffsetWrap" style="display:none">
+        <label for="utcOffsetInput">UTC offset (h)</label>
+        <input type="number" id="utcOffsetInput" step="0.25">
+      </div>
+      <div class="field">
+        <label for="dateInput">Date</label>
+        <input type="date" id="dateInput">
+      </div>
+      <div class="field">
+        <label for="timeInput">Local time</label>
+        <input type="time" id="timeInput" step="60">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-sm" id="findLocationBtn" type="button" style="flex:0 0 auto">🔎 Find place</button>
+      <select id="jumpSelect" style="flex:1 1 150px">
+        <option value="">Jump to date…</option>
+        <option value="today">Today</option>
+        <option value="mar">March equinox</option>
+        <option value="jun">June solstice</option>
+        <option value="sep">September equinox</option>
+        <option value="dec">December solstice</option>
+      </select>
+      <input type="text" id="predictionInput" style="flex:2 1 200px" placeholder="Note (optional) — a prediction, or anything worth remembering">
+      <button class="btn btn-primary" id="recordBtn" type="button" style="flex:0 0 auto">📍 Record</button>
+    </div>
+    <p class="hint" id="locationHint"></p>
+  </section>
+
+  <div class="overlay-backdrop" id="readoutOverlay">
+    <div class="overlay-panel" role="dialog" aria-label="Readout" aria-modal="true">
+      <div class="overlay-head"><h2>Readout</h2><button class="overlay-close" id="closeReadoutBtn" type="button" aria-label="Close">✕</button></div>
+      <div class="overlay-body"><div class="readout-grid" id="readoutGrid"></div></div>
+    </div>
+  </div>
+
+  <div class="overlay-backdrop" id="logOverlay">
+    <div class="overlay-panel" role="dialog" aria-label="Data log" aria-modal="true" style="max-width:960px">
+      <div class="overlay-head"><h2>Data Log</h2><button class="overlay-close" id="closeLogBtn" type="button" aria-label="Close">✕</button></div>
+      <div class="overlay-body">
+        <div class="btn-row" style="margin-bottom:10px;margin-top:0">
+          <button class="btn" id="clearLogBtn" type="button">Clear log</button>
+          <button class="btn btn-primary" id="exportCsvBtn" type="button">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="dataTable">
+            <thead><tr id="tableHeadRow"></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-top:10px">Solarium collects readings — it doesn't plot or summarize them for you.
+          Export to CSV and analyze in a spreadsheet: that's where altitude-vs-time graphs, day-length comparisons,
+          and the rest of the annual-motion story come from.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-backdrop" id="conventionsOverlay">
+    <div class="overlay-panel" role="dialog" aria-label="Conventions" aria-modal="true">
+      <div class="overlay-head"><h2>Conventions &amp; about</h2><button class="overlay-close" id="closeConventionsBtn" type="button" aria-label="Close">✕</button></div>
+      <div class="overlay-body">
+        <p><strong>Conventions used throughout:</strong> altitude is degrees above (+) or below (−) the horizon;
+          azimuth is degrees clockwise from true north (N=0°, E=90°, S=180°, W=270°). All coordinates are decimal
+          degrees. Local time is the civil clock time at the selected place (DST-aware); UTC is the shared global
+          reference time. Solar noon is when the Sun crosses the local meridian — it is <em>not</em> generally 12:00
+          civil clock time. The grid and zodiac overlays are a simplified schematic (a handful of bright stars per
+          constellation, not an official star catalog) meant to orient you, not for precision star-finding.</p>
+        <p><strong>Solarium</strong> — a solar-position data collection tool for tracking the Sun's annual motion,
+          built for iPad Safari/Chrome with no install and no server. Calculations run entirely in your browser (a
+          low-precision solar ephemeris, accurate to a small fraction of a degree — plenty for classroom
+          investigation). Pair it with
+          <a href="https://stellarium-web.org/" target="_blank" rel="noopener">Stellarium Web</a> in a second tab for
+          open-ended sky exploration; use Solarium as the source of record for your data.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ======================================================================
+   MATHCORE — low-precision solar ephemeris (Meeus/NOAA formulation),
+   sunrise/sunset/solar-noon, sidereal time + generic equatorial->horizontal
+   transform (for the grid/zodiac overlays), and IANA-timezone <-> UTC
+   conversion via the built-in Intl API (no external astronomy or timezone
+   library). Unit tested against known physical invariants (declination
+   extrema, the solar-noon altitude formula, due-east/west equinox
+   sunrise/sunset across four latitudes/hemispheres, seasonal sunrise-
+   azimuth swing direction, polar day/night, DST + fractional UTC offsets,
+   a GMST reference value, and a cross-check of the RA/Dec+sidereal-time
+   path against the direct solar-position path) before being embedded here
+   — see the project notes for the full validation.
+   ====================================================================== */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const sinD = (d) => Math.sin(d * D2R);
+const cosD = (d) => Math.cos(d * D2R);
+const tanD = (d) => Math.tan(d * D2R);
+const asinD = (x) => Math.asin(Math.max(-1, Math.min(1, x))) * R2D;
+const acosD = (x) => Math.acos(Math.max(-1, Math.min(1, x))) * R2D;
+const atan2D = (y, x) => Math.atan2(y, x) * R2D;
+function norm360(deg) { let d = deg % 360; if (d < 0) d += 360; return d; }
+
+function julianDay(utcDate) { return utcDate.getTime() / 86400000 + 2440587.5; }
+function julianCentury(jd) { return (jd - 2451545.0) / 36525.0; }
+
+function sunGeometry(utcDate) {
+  const T = julianCentury(julianDay(utcDate));
+  const L0 = norm360(280.46646 + T * (36000.76983 + T * 0.0003032));
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = sinD(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) +
+            sinD(2 * M) * (0.019993 - 0.000101 * T) + sinD(3 * M) * 0.000289;
+  const trueLong = L0 + C;
+  const omega = 125.04 - 1934.136 * T;
+  const appLong = trueLong - 0.00569 - 0.00478 * sinD(omega);
+  const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
+  const eps = eps0 + 0.00256 * cosD(omega);
+  const declination = asinD(sinD(eps) * sinD(appLong));
+  const rightAscension = norm360(atan2D(cosD(eps) * sinD(appLong), cosD(appLong)));
+  const y = tanD(eps / 2) * tanD(eps / 2);
+  const eqTimeMin = 4 * R2D * (y * sinD(2 * L0) - 2 * e * sinD(M) +
+      4 * e * y * sinD(M) * cosD(2 * L0) - 0.5 * y * y * sinD(4 * L0) - 1.25 * e * e * sinD(2 * M));
+  return { declination, rightAscension, eqTimeMin };
+}
+
+function solarPosition(utcDate, latitude, longitude) {
+  const { declination, eqTimeMin } = sunGeometry(utcDate);
+  const utcHours = utcDate.getUTCHours() + utcDate.getUTCMinutes() / 60 + utcDate.getUTCSeconds() / 3600;
+  const solarTimeHours = utcHours + longitude / 15 + eqTimeMin / 60;
+  let H = 15 * (solarTimeHours - 12);
+  H = (((H + 180) % 360) + 360) % 360 - 180;
+  const alt = asinD(sinD(latitude) * sinD(declination) + cosD(latitude) * cosD(declination) * cosD(H));
+  const cosAz = (sinD(declination) - sinD(latitude) * sinD(alt)) / (cosD(latitude) * cosD(alt));
+  let az = acosD(cosAz);
+  if (Math.sin(H * D2R) > 0) az = 360 - az;
+  return { altitude: alt, azimuth: norm360(az), declination, eqTimeMin, hourAngle: H };
+}
+
+const ZENITH_OFFICIAL = 90.833;
+function sunEvents(anchorInstant, latitude, longitude) {
+  const { declination, eqTimeMin } = sunGeometry(anchorInstant);
+  const cosH0 = (Math.cos(ZENITH_OFFICIAL * D2R) - sinD(latitude) * sinD(declination)) / (cosD(latitude) * cosD(declination));
+  let kind = "normal", H0 = null;
+  if (cosH0 > 1) kind = "never-rises"; else if (cosH0 < -1) kind = "always-up"; else H0 = acosD(cosH0);
+  const anchorUtcHours = anchorInstant.getUTCHours() + anchorInstant.getUTCMinutes() / 60 + anchorInstant.getUTCSeconds() / 3600;
+  const targetNoonUtcHours = 12 - longitude / 15 - eqTimeMin / 60;
+  const noonInstant = new Date(anchorInstant.getTime() + (targetNoonUtcHours - anchorUtcHours) * 3600000);
+  let dayLengthHours, sunriseInstant = null, sunsetInstant = null;
+  if (kind === "always-up") dayLengthHours = 24;
+  else if (kind === "never-rises") dayLengthHours = 0;
+  else {
+    dayLengthHours = (2 * H0) / 15;
+    sunriseInstant = new Date(noonInstant.getTime() - (H0 / 15) * 3600000);
+    sunsetInstant = new Date(noonInstant.getTime() + (H0 / 15) * 3600000);
+  }
+  return { kind, declination, eqTimeMin, noonInstant, sunriseInstant, sunsetInstant, dayLengthHours };
+}
+
+function findEquinoxOrSolstice(year, month, kind) {
+  let lo = new Date(Date.UTC(year, month - 1, 15));
+  let hi = new Date(Date.UTC(year, month - 1, 27));
+  if (kind === "equinox") {
+    const signLo = Math.sign(sunGeometry(lo).declination);
+    for (let i = 0; i < 40; i++) {
+      const mid = new Date((lo.getTime() + hi.getTime()) / 2);
+      if (Math.sign(sunGeometry(mid).declination) === signLo) lo = mid; else hi = mid;
+    }
+  } else {
+    for (let i = 0; i < 40; i++) {
+      const m1 = new Date(lo.getTime() + (hi.getTime() - lo.getTime()) / 3);
+      const m2 = new Date(lo.getTime() + 2 * (hi.getTime() - lo.getTime()) / 3);
+      const d1 = sunGeometry(m1).declination, d2 = sunGeometry(m2).declination;
+      const takeRight = kind === "solstice-max" ? d1 < d2 : d1 > d2;
+      if (takeRight) lo = m1; else hi = m2;
+    }
+  }
+  return new Date((lo.getTime() + hi.getTime()) / 2);
+}
+
+/* ---- Sidereal time + generic equatorial->horizontal (grid/zodiac) ------ */
+function gmstDegrees(utcDate) {
+  const jd = julianDay(utcDate), T = julianCentury(jd);
+  return norm360(280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T - (T * T * T) / 38710000);
+}
+function lstDegrees(utcDate, longitude) { return norm360(gmstDegrees(utcDate) + longitude); }
+function equatorialToHorizontal(raDeg, decDeg, latitude, longitude, utcDate) {
+  let H = lstDegrees(utcDate, longitude) - raDeg;
+  H = (((H + 180) % 360) + 360) % 360 - 180;
+  const alt = asinD(sinD(latitude) * sinD(decDeg) + cosD(latitude) * cosD(decDeg) * cosD(H));
+  const cosAz = (sinD(decDeg) - sinD(latitude) * sinD(alt)) / (cosD(latitude) * cosD(alt));
+  let az = acosD(cosAz);
+  if (Math.sin(H * D2R) > 0) az = 360 - az;
+  return { altitude: alt, azimuth: norm360(az) };
+}
+function eclipticToEquatorial(lambdaDeg, obliquityDeg) {
+  const eps = obliquityDeg === undefined ? 23.4393 : obliquityDeg;
+  return {
+    rightAscension: norm360(atan2D(cosD(eps) * sinD(lambdaDeg), cosD(lambdaDeg))),
+    declination: asinD(sinD(eps) * sinD(lambdaDeg)),
+  };
+}
+
+/* ---- IANA timezone <-> UTC via Intl (no external tz library) ---------- */
+function tzOffsetMinutesAt(epochMs, timeZone) {
+  const dtf = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const map = {}; for (const p of dtf.formatToParts(new Date(epochMs))) map[p.type] = p.value;
+  const asUTC = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day),
+    Number(map.hour) === 24 ? 0 : Number(map.hour), Number(map.minute), Number(map.second));
+  return (asUTC - epochMs) / 60000;
+}
+function zonedTimeToUtc(y, mo, d, h, mi, timeZone) {
+  const guess0 = Date.UTC(y, mo - 1, d, h, mi, 0);
+  let guess = guess0;
+  for (let i = 0; i < 2; i++) {
+    const offMin = tzOffsetMinutesAt(guess, timeZone);
+    const corrected = guess0 - offMin * 60000;
+    if (corrected === guess) break;
+    guess = corrected;
+  }
+  return new Date(guess);
+}
+function utcToZonedString(utcDate, timeZone) {
+  return new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(utcDate);
+}
+function tzAbbrev(utcDate, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" }).formatToParts(utcDate);
+  const p = parts.find((x) => x.type === "timeZoneName");
+  return p ? p.value : "";
+}
+function offsetLabel(minutes) {
+  const sign = minutes < 0 ? "−" : "+";
+  const abs = Math.round(Math.abs(minutes));
+  const h = Math.floor(abs / 60), m = abs % 60;
+  return "UTC" + sign + h + (m ? ":" + pad2(m) : ":00");
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+/* ======================================================================
+   ZODIAC CONSTELLATIONS — a simplified schematic (a handful of bright
+   stars per constellation, connected by simple lines), not an official
+   star catalog or IAU boundary set. J2000 RA/Dec, good to roughly a
+   degree; precession since J2000 is negligible at this scale. Ordered by
+   increasing right ascension, matching their real order along the
+   ecliptic through the year.
+   ====================================================================== */
+const ZODIAC = [
+  { name: "Pisces", stars: [[22.87, 15.35], [30.5, 2.76], [359.83, 6.86], [349.3, 3.28]], lines: [[0, 1], [1, 2], [2, 3]], labelStar: 1 },
+  { name: "Aries", stars: [[28.38, 19.29], [28.65, 20.81], [31.8, 23.46]], lines: [[0, 1], [1, 2]], labelStar: 2 },
+  { name: "Taurus", stars: [[56.87, 24.11], [68.98, 16.51], [84.4, 21.14], [81.56, 28.61]], lines: [[0, 1], [1, 2], [1, 3]], labelStar: 1 },
+  { name: "Gemini", stars: [[95.74, 22.51], [100.98, 25.13], [99.42, 16.4], [110.03, 21.98], [113.65, 31.89], [116.33, 28.03]], lines: [[4, 5], [4, 3], [3, 2], [5, 1], [1, 0]], labelStar: 4 },
+  { name: "Cancer", stars: [[124.17, 9.19], [134.6, 11.86], [131.17, 18.15], [130.82, 21.47]], lines: [[0, 1], [1, 2], [2, 3]], labelStar: 2 },
+  { name: "Leo", stars: [[152.1, 11.97], [155.0, 19.84], [168.55, 15.43], [168.53, 20.52], [177.27, 14.57]], lines: [[0, 1], [1, 3], [3, 2], [2, 0], [3, 4]], labelStar: 1 },
+  { name: "Virgo", stars: [[177.68, 1.76], [190.42, -1.45], [203.67, -0.6], [201.3, -11.16], [195.54, 10.96]], lines: [[0, 1], [1, 4], [1, 2], [2, 3]], labelStar: 1 },
+  { name: "Libra", stars: [[222.67, -16.04], [229.25, -9.38], [233.88, -14.79], [226.0, -25.28]], lines: [[0, 1], [1, 2], [0, 3]], labelStar: 0 },
+  { name: "Scorpius", stars: [[240.08, -22.62], [241.35, -19.81], [247.35, -26.43], [264.33, -43.0], [263.4, -37.1]], lines: [[1, 0], [0, 2], [2, 4], [4, 3]], labelStar: 2 },
+  { name: "Sagittarius", stars: [[276.98, -25.42], [275.23, -29.83], [276.05, -34.38], [283.83, -26.3], [285.65, -29.88], [286.0, -21.11]], lines: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5]], labelStar: 3 },
+  { name: "Capricornus", stars: [[304.52, -12.51], [305.25, -14.78], [325.08, -16.66], [326.75, -16.13]], lines: [[0, 1], [1, 2], [2, 3]], labelStar: 1 },
+  { name: "Aquarius", stars: [[322.9, -5.57], [331.45, -0.32], [335.43, -1.39], [343.68, -15.82]], lines: [[0, 1], [1, 2], [2, 3]], labelStar: 1 },
+];
+
+/* ======================================================================
+   LOCATIONS
+   ====================================================================== */
+const LOCATIONS = [
+  { id: "indianapolis", name: "Indianapolis, Indiana, USA", lat: 39.7684, lon: -86.1581, tz: "America/Indiana/Indianapolis" },
+  { id: "quito", name: "Quito, Ecuador", lat: -0.1807, lon: -78.4678, tz: "America/Guayaquil" },
+  { id: "nairobi", name: "Nairobi, Kenya", lat: -1.2921, lon: 36.8219, tz: "Africa/Nairobi" },
+  { id: "london", name: "London, United Kingdom", lat: 51.5072, lon: -0.1276, tz: "Europe/London" },
+  { id: "reykjavik", name: "Reykjavík, Iceland", lat: 64.1466, lon: -21.9426, tz: "Atlantic/Reykjavik" },
+  { id: "longyearbyen", name: "Longyearbyen, Svalbard (Arctic)", lat: 78.2232, lon: 15.6469, tz: "Arctic/Longyearbyen" },
+  { id: "newdelhi", name: "New Delhi, India", lat: 28.6139, lon: 77.2090, tz: "Asia/Kolkata" },
+  { id: "tokyo", name: "Tokyo, Japan", lat: 35.6762, lon: 139.6503, tz: "Asia/Tokyo" },
+  { id: "sydney", name: "Sydney, Australia", lat: -33.8688, lon: 151.2093, tz: "Australia/Sydney" },
+  { id: "ushuaia", name: "Ushuaia, Argentina (near Cape Horn)", lat: -54.8019, lon: -68.3030, tz: "America/Argentina/Ushuaia" },
+];
+function findLocationByName(text) {
+  const q = text.trim().toLowerCase();
+  return LOCATIONS.find((l) => l.name.toLowerCase() === q || l.name.split(",")[0].trim().toLowerCase() === q);
+}
+
+/* ======================================================================
+   PLACE SEARCH — optional convenience geocoding via OpenStreetMap's free
+   Nominatim API (no key required). Requires real internet access, so it
+   only works when self-hosted or run locally; a Claude Artifact's network
+   sandbox only permits a small CDN allowlist and does not include this
+   host, so search silently fails there (manual lat/lon entry below always
+   works regardless, and is how any location on Earth can be used even
+   without this feature).
+   ====================================================================== */
+async function geocodePlace(query, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 6000);
+  try {
+    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(query);
+    const res = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!data || !data.length) throw new Error("no results");
+    const hit = data[0];
+    const parts = String(hit.display_name || query).split(",").map((s) => s.trim());
+    return { name: parts.slice(0, 3).join(", "), lat: parseFloat(hit.lat), lon: parseFloat(hit.lon) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ======================================================================
+   STATE
+   ====================================================================== */
+function todayISO() {
+  const d = new Date();
+  return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+}
+const state = {
+  theme: "system",
+  location: { name: "Indianapolis, Indiana, USA", lat: 39.7684, lon: -86.1581, tz: "America/Indiana/Indianapolis", utcOffset: -5 },
+  date: todayISO(),
+  time: "12:00",
+  overlays: { altaz: true, equatorial: false, zodiac: false },
+  log: [],
+};
+
+// state.location is the single source of truth for "where": {name, lat, lon,
+// tz, utcOffset}. tz (an IANA zone) is used when known (DST-aware, from the
+// preset list); utcOffset (a plain number of hours) is used when tz is null
+// (typed/searched/manually-edited coordinates) and is the user's own entry.
+function getLocDef() { return state.location; }
+
+function resolveInstant(locDef, dateStr, timeStr) {
+  const [y, mo, d] = dateStr.split("-").map(Number);
+  const [hh, mi] = timeStr.split(":").map(Number);
+  if (locDef.tz) {
+    const utcDate = zonedTimeToUtc(y, mo, d, hh, mi, locDef.tz);
+    const tzDisplay = tzAbbrev(utcDate, locDef.tz) + " (" + offsetLabel(tzOffsetMinutesAt(utcDate.getTime(), locDef.tz)) + ")";
+    return { utcDate, tzDisplay };
+  }
+  const utcDate = new Date(Date.UTC(y, mo - 1, d, hh, mi, 0) - locDef.utcOffset * 3600000);
+  return { utcDate, tzDisplay: offsetLabel(locDef.utcOffset * 60) };
+}
+function fmtLocalFromInstant(instant, locDef) {
+  if (!instant) return null;
+  if (locDef.tz) return utcToZonedString(instant, locDef.tz);
+  const shifted = new Date(instant.getTime() + locDef.utcOffset * 3600000);
+  return pad2(shifted.getUTCHours()) + ":" + pad2(shifted.getUTCMinutes());
+}
+function fmtUTC(instant) { return pad2(instant.getUTCHours()) + ":" + pad2(instant.getUTCMinutes()) + " UTC"; }
+function fmtDayLength(hours) {
+  if (hours >= 24) return "24h (polar day)";
+  if (hours <= 0) return "0h (polar night)";
+  const h = Math.floor(hours), m = Math.round((hours - h) * 60);
+  return h + "h " + pad2(m) + "m";
+}
+function computeReading(locDef, dateStr, timeStr) {
+  const { utcDate: instant, tzDisplay } = resolveInstant(locDef, dateStr, timeStr);
+  const pos = solarPosition(instant, locDef.lat, locDef.lon);
+  const noonAnchor = resolveInstant(locDef, dateStr, "12:00").utcDate;
+  const events = sunEvents(noonAnchor, locDef.lat, locDef.lon);
+  return {
+    instant, tzDisplay, pos, events,
+    localTimeStr: fmtLocalFromInstant(instant, locDef),
+    utcStr: fmtUTC(instant),
+    solarNoonStr: fmtLocalFromInstant(events.noonInstant, locDef),
+    sunriseStr: events.sunriseInstant ? fmtLocalFromInstant(events.sunriseInstant, locDef) : "—",
+    sunsetStr: events.sunsetInstant ? fmtLocalFromInstant(events.sunsetInstant, locDef) : "—",
+    dayLengthStr: fmtDayLength(events.dayLengthHours),
+  };
+}
+
+/* ======================================================================
+   SAVEHELPER — capability-aware file saving.
+   ====================================================================== */
+let downloadsNS = null;
+if (window.claude && typeof window.claude.use === "function") {
+  window.claude.use("downloads").then((ns) => { downloadsNS = ns; }).catch(() => {});
+}
+async function saveFile(filename, blob) {
+  if (downloadsNS) {
+    try { await downloadsNS.save({ filename, data: blob }); return; } catch (e) { /* fall through */ }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ======================================================================
+   CANVAS HELPERS
+   ====================================================================== */
+function setupCanvasDPR(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, width: rect.width, height: rect.height };
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function isDarkMode() {
+  const attr = document.documentElement.getAttribute("data-theme");
+  if (attr === "dark") return true;
+  if (attr === "light") return false;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function textColorForCanvas() { return cssVar("--text") || "#241f3d"; }
+function fontBody() { return '"Manrope","Segoe UI",sans-serif'; }
+function fontMono() { return '"JetBrains Mono",ui-monospace,monospace'; }
+function hexAlpha(hex, alpha) {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.length === 3 ? h[0] + h[0] : h.substring(0, 2), 16);
+  const g = parseInt(h.length === 3 ? h[1] + h[1] : h.substring(2, 4), 16);
+  const b = parseInt(h.length === 3 ? h[2] + h[2] : h.substring(4, 6), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
+}
+function clampNum(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+// Small caption box near the Sun marker showing whichever coordinate
+// readouts are toggled on (Alt/Az and/or RA/Dec) — clamped inside the canvas
+// and flipped below the marker if it would run off the top edge.
+function drawSunCaption(ctx, sp, lines, width, height) {
+  const font = "600 11px " + fontMono();
+  ctx.font = font;
+  const paddingX = 9, paddingY = 6, lineH = 15;
+  const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const boxW = textW + paddingX * 2;
+  const boxH = lines.length * lineH + paddingY * 2 - 3;
+  let bx = clampNum(sp.x - boxW / 2, 4, width - boxW - 4);
+  let by = sp.y - 24 - boxH;
+  if (by < 4) by = sp.y + 24;
+  ctx.save();
+  ctx.fillStyle = hexAlpha(cssVar("--surface") || "#ffffff", 0.9);
+  ctx.strokeStyle = hexAlpha(cssVar("--border-strong") || "#c9b988", 0.9);
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, bx, by, boxW, boxH, 6);
+  ctx.fill(); ctx.stroke();
+  ctx.font = font; ctx.fillStyle = textColorForCanvas(); ctx.textAlign = "left"; ctx.textBaseline = "top";
+  lines.forEach((l, i) => ctx.fillText(l, bx + paddingX, by + paddingY + i * lineH));
+  ctx.restore();
+}
+
+/* ======================================================================
+   SKY VIEW — a custom canvas planetarium-flavored horizon/compass view:
+   azimuthal (bird's-eye) projection, zenith at center, horizon at the rim.
+   Shows the CURRENT instant only (a snapshot) — no path is traced, so the
+   view doesn't hint at the shape of the data students are meant to
+   collect and analyze themselves. Objects below the horizon are not drawn
+   at all (the ground blocks them), same as a real horizon view.
+   ====================================================================== */
+const NIGHT_STARS = (function () {
+  const arr = []; let seed = 1337;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  for (let i = 0; i < 160; i++) {
+    const ang = rnd() * Math.PI * 2, rad = Math.sqrt(rnd()) * 0.97;
+    arr.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, r: 0.4 + rnd() * 1.3, a: 0.3 + rnd() * 0.7 });
+  }
+  return arr;
+})();
+function skyColorForAltitude(alt) {
+  if (alt >= 10) return { sky: "#8fb8dd", rim: "#c9def0" };
+  if (alt >= 0) return { sky: "#a7c2df", rim: "#f3c98a" };
+  if (alt >= -6) return { sky: "#8072a0", rim: "#e8875a" };
+  if (alt >= -12) return { sky: "#453d6e", rim: "#7a5a8a" };
+  if (alt >= -18) return { sky: "#1e2144", rim: "#3a3566" };
+  return { sky: "#0a0c1e", rim: "#181a38" };
+}
+function projectAltAz(alt, az, cx, cy, R) {
+  const r = (R * (90 - alt)) / 90;
+  const azRad = (az * Math.PI) / 180;
+  return { x: cx + r * Math.sin(azRad), y: cy - r * Math.cos(azRad) };
+}
+// Draw a polyline given a list of {alt,az}; breaks (moveTo) whenever a point
+// dips below the horizon, so nothing is drawn "underground."
+function strokeSkyPolyline(ctx, cx, cy, R, points) {
+  let started = false;
+  for (const p of points) {
+    if (p.altitude < 0) { started = false; continue; }
+    const proj = projectAltAz(p.altitude, p.azimuth, cx, cy, R);
+    if (!started) { ctx.moveTo(proj.x, proj.y); started = true; }
+    else ctx.lineTo(proj.x, proj.y);
+  }
+}
+function drawSky() {
+  const canvas = document.getElementById("skyCanvas");
+  const { ctx, width, height } = setupCanvasDPR(canvas);
+  ctx.clearRect(0, 0, width, height);
+  const cx = width / 2, cy = height / 2;
+  const R = Math.min(width, height) / 2 * 0.82;
+
+  const locDef = getLocDef();
+  const { utcDate: instant } = resolveInstant(locDef, state.date, state.time);
+  const pos = solarPosition(instant, locDef.lat, locDef.lon);
+  const alt = pos.altitude, az = pos.azimuth;
+  const colors = skyColorForAltitude(alt);
+  const legendEntries = [];
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  grad.addColorStop(0, colors.sky); grad.addColorStop(1, colors.rim);
+  ctx.fillStyle = grad; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+
+  if (alt < 12 && alt > -20) {
+    const p = projectAltAz(Math.max(alt, 0), az, cx, cy, R);
+    const glowAlpha = Math.max(0, 1 - Math.abs(alt + 4) / 16);
+    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 0.9);
+    glow.addColorStop(0, hexAlpha("#ff9d52", 0.5 * glowAlpha));
+    glow.addColorStop(1, hexAlpha("#ff9d52", 0));
+    ctx.fillStyle = glow; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  }
+  const starVis = clampNum((-6 - alt) / 14, 0, 1);
+  if (starVis > 0) {
+    for (const s of NIGHT_STARS) {
+      ctx.beginPath(); ctx.arc(cx + s.x * R, cy + s.y * R, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = hexAlpha("#ffffff", s.a * starVis); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // subtle rim haze (atmosphere)
+  const haze = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R);
+  haze.addColorStop(0, "rgba(0,0,0,0)"); haze.addColorStop(1, hexAlpha(colors.rim, 0.5));
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = haze; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); ctx.restore();
+
+  ctx.strokeStyle = cssVar("--border-strong") || "#c9b988"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+  // ---- Alt/Az grid ----
+  if (state.overlays.altaz) {
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = hexAlpha(cssVar("--grid-altaz") || "#6d6690", 0.55); ctx.lineWidth = 1;
+    for (const ringAlt of [30, 60]) {
+      const rr = (R * (90 - ringAlt)) / 90;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (let a = 0; a < 360; a += 30) {
+      const p = projectAltAz(0, a, cx, cy, R);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font = "500 10px " + fontMono(); ctx.fillStyle = hexAlpha(textColorForCanvas(), 0.6); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (const ringAlt of [30, 60]) ctx.fillText(ringAlt + "°", cx + 4, cy - (R * (90 - ringAlt)) / 90);
+    legendEntries.push({ label: "Alt/Az grid", color: cssVar("--grid-altaz") || "#6d6690" });
+  }
+
+  // ---- Equatorial grid ----
+  if (state.overlays.equatorial) {
+    const eqColor = cssVar("--grid-equatorial") || "#3e7cb1";
+    ctx.strokeStyle = hexAlpha(eqColor, 0.65); ctx.lineWidth = 1;
+    for (const dec of [-60, -30, 0, 30, 60]) {
+      const pts = [];
+      for (let ra = 0; ra <= 360; ra += 4) pts.push({ ...equatorialToHorizontal(ra, dec, locDef.lat, locDef.lon, instant) });
+      ctx.beginPath(); strokeSkyPolyline(ctx, cx, cy, R, pts); ctx.stroke();
+    }
+    for (let ra = 0; ra < 360; ra += 30) {
+      const pts = [];
+      for (let dec = -85; dec <= 85; dec += 5) pts.push({ ...equatorialToHorizontal(ra, dec, locDef.lat, locDef.lon, instant) });
+      ctx.beginPath(); strokeSkyPolyline(ctx, cx, cy, R, pts); ctx.stroke();
+    }
+    legendEntries.push({ label: "Equatorial grid (RA/Dec)", color: eqColor });
+  }
+
+  // ---- Zodiac constellations + ecliptic ----
+  if (state.overlays.zodiac) {
+    const zColor = cssVar("--grid-zodiac") || "#c99a2e";
+    ctx.strokeStyle = hexAlpha(zColor, 0.85); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.4;
+    const eclPts = [];
+    for (let lambda = 0; lambda <= 360; lambda += 4) {
+      const eq = eclipticToEquatorial(lambda);
+      eclPts.push({ ...equatorialToHorizontal(eq.rightAscension, eq.declination, locDef.lat, locDef.lon, instant) });
+    }
+    ctx.beginPath(); strokeSkyPolyline(ctx, cx, cy, R, eclPts); ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (const c of ZODIAC) {
+      const proj = c.stars.map(([ra, dec]) => {
+        const h = equatorialToHorizontal(ra, dec, locDef.lat, locDef.lon, instant);
+        return { ...h, p: h.altitude >= 0 ? projectAltAz(h.altitude, h.azimuth, cx, cy, R) : null };
+      });
+      ctx.strokeStyle = hexAlpha(zColor, 0.8); ctx.lineWidth = 1.5;
+      for (const [i, j] of c.lines) {
+        if (!proj[i].p || !proj[j].p) continue;
+        ctx.beginPath(); ctx.moveTo(proj[i].p.x, proj[i].p.y); ctx.lineTo(proj[j].p.x, proj[j].p.y); ctx.stroke();
+      }
+      ctx.fillStyle = zColor;
+      for (const s of proj) { if (s.p) { ctx.beginPath(); ctx.arc(s.p.x, s.p.y, 2.2, 0, Math.PI * 2); ctx.fill(); } }
+      const labelPt = proj[c.labelStar];
+      if (labelPt && labelPt.p) {
+        ctx.font = "600 10px " + fontBody(); ctx.fillStyle = hexAlpha(zColor, 0.95);
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillText(c.name, labelPt.p.x, labelPt.p.y - 6);
+      }
+    }
+    legendEntries.push({ label: "Zodiac constellations + ecliptic (schematic)", color: zColor });
+  }
+
+  // ---- Compass labels (always shown) ----
+  ctx.fillStyle = textColorForCanvas(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const dirs = [[0, "N"], [45, "NE"], [90, "E"], [135, "SE"], [180, "S"], [225, "SW"], [270, "W"], [315, "NW"]];
+  for (const [dAz, label] of dirs) {
+    const p = projectAltAz(0, dAz, cx, cy, R);
+    const out = { x: cx + (p.x - cx) * 1.06, y: cy + (p.y - cy) * 1.06 };
+    ctx.font = (label.length === 1 ? "700 15px " : "600 11px ") + fontBody();
+    ctx.fillText(label, out.x, out.y);
+  }
+
+  // ---- Current Sun marker (only if actually above the horizon) ----
+  if (alt > -0.833) {
+    const sp = projectAltAz(Math.max(alt, 0), az, cx, cy, R);
+    const glow2 = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, 18);
+    glow2.addColorStop(0, hexAlpha("#ffd27a", 0.9)); glow2.addColorStop(1, hexAlpha("#ffd27a", 0));
+    ctx.fillStyle = glow2; ctx.beginPath(); ctx.arc(sp.x, sp.y, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#f2a24a"; ctx.strokeStyle = "#7a4a10"; ctx.lineWidth = 1.2; ctx.fill(); ctx.stroke();
+    legendEntries.unshift({ label: "Current Sun position", color: "#f2a24a" });
+
+    // Coordinate caption tied to whichever grid overlay(s) are on — the
+    // numbers shown match the reference frame the student has chosen to see.
+    const capLines = [];
+    if (state.overlays.altaz) capLines.push("Alt " + alt.toFixed(1) + "°   Az " + az.toFixed(1) + "°");
+    if (state.overlays.equatorial) {
+      const geom = sunGeometry(instant);
+      capLines.push("RA " + geom.rightAscension.toFixed(1) + "°   Dec " + geom.declination.toFixed(1) + "°");
+    }
+    if (capLines.length) drawSunCaption(ctx, sp, capLines, width, height);
+  } else {
+    legendEntries.unshift({ label: "Sun is below the horizon right now (alt " + alt.toFixed(1) + "°)", color: "#7a4a10" });
+  }
+
+  ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.fillStyle = hexAlpha(textColorForCanvas(), 0.5); ctx.fill();
+
+  document.getElementById("skyLegend").innerHTML = legendEntries
+    .map((e) => '<span><i style="background:' + e.color + '"></i>' + escapeHtml(e.label) + "</span>").join("");
+  document.getElementById("skyDateLabel").textContent = formatDateLabel(state.date) + " · " + state.time + " · " + locDef.name.split(",")[0];
+}
+function formatDateLabel(dateStr) {
+  const [y, mo, d] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(y, mo - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/* ======================================================================
+   DATA LOG — table rendering + CSV export
+   ====================================================================== */
+const COLUMNS = [
+  { key: "location", title: "Location" },
+  { key: "localDate", title: "Local Date" },
+  { key: "localTime", title: "Local Time" },
+  { key: "utc", title: "UTC" },
+  { key: "lat", title: "Lat (°)" },
+  { key: "lon", title: "Lon (°)" },
+  { key: "altitude", title: "Altitude (°)" },
+  { key: "azimuth", title: "Azimuth (°)" },
+  { key: "declination", title: "Declination (°)" },
+  { key: "solarNoon", title: "Solar Noon" },
+  { key: "sunrise", title: "Sunrise" },
+  { key: "sunset", title: "Sunset" },
+  { key: "dayLength", title: "Day Length" },
+  { key: "note", title: "Note" },
+];
+function makeLogRow(locDef, dateStr, timeStr, note) {
+  const r = computeReading(locDef, dateStr, timeStr);
+  return {
+    location: locDef.name, localDate: dateStr, localTime: r.localTimeStr, utc: r.utcStr,
+    lat: locDef.lat.toFixed(4), lon: locDef.lon.toFixed(4),
+    altitude: r.pos.altitude.toFixed(2), azimuth: r.pos.azimuth.toFixed(2), declination: r.pos.declination.toFixed(2),
+    solarNoon: r.solarNoonStr, sunrise: r.sunriseStr, sunset: r.sunsetStr, dayLength: r.dayLengthStr,
+    note: note || "",
+  };
+}
+function renderTable() {
+  document.getElementById("tableHeadRow").innerHTML = COLUMNS.map((c) => "<th>" + c.title + "</th>").join("");
+  const body = document.getElementById("tableBody");
+  if (!state.log.length) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="' + COLUMNS.length + '">No readings recorded yet — set a location, date and time above, then click "Record this reading."</td></tr>';
+  } else {
+    body.innerHTML = state.log.map((row) => "<tr>" + COLUMNS.map((c) => "<td>" + escapeHtml(row[c.key] ?? "—") + "</td>").join("") + "</tr>").join("");
+  }
+  document.getElementById("logCountBadge").textContent = state.log.length;
+}
+function csvEscape(v) {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+async function exportCsv() {
+  if (!state.log.length) return;
+  const header = COLUMNS.map((c) => csvEscape(c.title)).join(",");
+  const rows = state.log.map((row) => COLUMNS.map((c) => csvEscape(row[c.key])).join(","));
+  const csv = [header, ...rows].join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const now = new Date();
+  const stamp = now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + "-" + pad2(now.getHours()) + pad2(now.getMinutes());
+  await saveFile("solarium_readings_" + stamp + ".csv", blob);
+}
+
+/* ======================================================================
+   READOUT
+   ====================================================================== */
+function renderReadout() {
+  const locDef = getLocDef();
+  const r = computeReading(locDef, state.date, state.time);
+  const items = [
+    ["Location", locDef.name, true],
+    ["Coordinates", locDef.lat.toFixed(4) + "°, " + locDef.lon.toFixed(4) + "°"],
+    ["Time zone", r.tzDisplay],
+    ["Local civil time", r.localTimeStr],
+    ["UTC", r.utcStr],
+    ["Solar noon (local)", r.solarNoonStr, true],
+    ["Altitude", r.pos.altitude.toFixed(2) + "°", "accent"],
+    ["Azimuth", r.pos.azimuth.toFixed(2) + "°", "accent"],
+    ["Declination", r.pos.declination.toFixed(2) + "°"],
+    ["Equation of time", (r.pos.eqTimeMin >= 0 ? "+" : "") + r.pos.eqTimeMin.toFixed(1) + " min"],
+    ["Sunrise", r.sunriseStr],
+    ["Sunset", r.sunsetStr],
+    ["Day length", r.dayLengthStr, true],
+  ];
+  document.getElementById("readoutGrid").innerHTML = items.map(([k, v, mod]) =>
+    '<div class="readout-item' + (mod === true ? " wide" : mod === "accent" ? " accent" : "") + '"><div class="k">' + k + '</div><div class="v">' + escapeHtml(v) + "</div></div>"
+  ).join("");
+}
+
+/* ======================================================================
+   UI WIRING + INIT
+   ====================================================================== */
+function populateLocationList() {
+  document.getElementById("locationList").innerHTML =
+    LOCATIONS.map((l) => '<option value="' + escapeHtml(l.name) + '">').join("");
+}
+function setLocationHint(msg) { document.getElementById("locationHint").textContent = msg || ""; }
+// Keeps the compact Location/Lat/Lon/UTC-offset fields in sync with state,
+// without clobbering whatever the user is actively typing into.
+function syncLocationUI() {
+  const locDef = getLocDef();
+  const nameEl = document.getElementById("locationInput");
+  const latEl = document.getElementById("latInput");
+  const lonEl = document.getElementById("lonInput");
+  const offEl = document.getElementById("utcOffsetInput");
+  const offWrap = document.getElementById("utcOffsetWrap");
+  if (document.activeElement !== nameEl) nameEl.value = locDef.name;
+  if (document.activeElement !== latEl) latEl.value = locDef.lat;
+  if (document.activeElement !== lonEl) lonEl.value = locDef.lon;
+  if (locDef.tz) {
+    offWrap.style.display = "none";
+    offEl.disabled = true;
+  } else {
+    offWrap.style.display = "";
+    offEl.disabled = false;
+    if (document.activeElement !== offEl) offEl.value = locDef.utcOffset;
+  }
+}
+async function applyLocationQuery(query) {
+  query = (query || "").trim();
+  if (!query) return;
+  const preset = findLocationByName(query);
+  if (preset) {
+    state.location = { name: preset.name, lat: preset.lat, lon: preset.lon, tz: preset.tz, utcOffset: state.location.utcOffset };
+    setLocationHint("");
+    persistState(); renderAll();
+    return;
+  }
+  setLocationHint("Searching…");
+  try {
+    const found = await geocodePlace(query);
+    const estOffset = Math.round((found.lon / 15) * 4) / 4;
+    state.location = { name: found.name, lat: found.lat, lon: found.lon, tz: null, utcOffset: estOffset };
+    setLocationHint('Found "' + found.name + '." UTC offset is an estimate from longitude (' +
+      offsetLabel(estOffset * 60) + ") — adjust it if the place's civil clock differs (time zones don't follow longitude exactly).");
+    persistState(); renderAll();
+  } catch (e) {
+    setLocationHint("Couldn't find that place — the search needs internet access (and isn't reachable from a published Claude artifact). Enter latitude/longitude directly instead.");
+  }
+}
+function renderAll() {
+  renderReadout();
+  drawSky();
+  renderTable();
+  syncLocationUI();
+}
+function wireControls() {
+  populateLocationList();
+
+  document.getElementById("locationInput").addEventListener("change", (e) => applyLocationQuery(e.target.value));
+  document.getElementById("findLocationBtn").addEventListener("click", () => applyLocationQuery(document.getElementById("locationInput").value));
+
+  document.getElementById("latInput").addEventListener("change", (e) => {
+    const wasAuto = !!state.location.tz;
+    const utcOffset = wasAuto ? Math.round((state.location.lon / 15) * 4) / 4 : state.location.utcOffset;
+    state.location = { ...state.location, lat: Number(e.target.value), tz: null, utcOffset };
+    setLocationHint("Manual coordinates — the UTC offset above is a starting estimate from longitude; adjust it if the place's civil clock differs (it won't follow daylight saving automatically).");
+    persistState(); renderAll();
+  });
+  document.getElementById("lonInput").addEventListener("change", (e) => {
+    const lon = Number(e.target.value);
+    const wasAuto = !!state.location.tz;
+    const utcOffset = wasAuto ? Math.round((lon / 15) * 4) / 4 : state.location.utcOffset;
+    state.location = { ...state.location, lon, tz: null, utcOffset };
+    setLocationHint("Manual coordinates — the UTC offset above is a starting estimate from longitude; adjust it if the place's civil clock differs (it won't follow daylight saving automatically).");
+    persistState(); renderAll();
+  });
+  document.getElementById("utcOffsetInput").addEventListener("change", (e) => {
+    if (state.location.tz) return;
+    state.location = { ...state.location, utcOffset: Number(e.target.value) };
+    persistState(); renderAll();
+  });
+
+  const dateEl = document.getElementById("dateInput"), timeEl = document.getElementById("timeInput");
+  dateEl.value = state.date; timeEl.value = state.time;
+  dateEl.addEventListener("change", (e) => { state.date = e.target.value || state.date; persistState(); renderAll(); });
+  timeEl.addEventListener("change", (e) => { state.time = e.target.value || state.time; persistState(); renderAll(); });
+
+  document.getElementById("jumpSelect").addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (!v) return;
+    const year = Number(state.date.split("-")[0]);
+    if (v === "today") { state.date = todayISO(); }
+    else {
+      const map = { mar: [3, "equinox"], jun: [6, "solstice-max"], sep: [9, "equinox"], dec: [12, "solstice-min"] };
+      const [month, kind] = map[v];
+      const instant = findEquinoxOrSolstice(year, month, kind);
+      state.date = instant.getUTCFullYear() + "-" + pad2(instant.getUTCMonth() + 1) + "-" + pad2(instant.getUTCDate());
+    }
+    document.getElementById("dateInput").value = state.date;
+    e.target.value = "";
+    persistState(); renderAll();
+  });
+
+  document.getElementById("recordBtn").addEventListener("click", () => {
+    const note = document.getElementById("predictionInput").value;
+    state.log.push(makeLogRow(getLocDef(), state.date, state.time, note));
+    document.getElementById("predictionInput").value = "";
+    renderTable(); persistState();
+  });
+  document.getElementById("clearLogBtn").addEventListener("click", () => { state.log = []; renderTable(); persistState(); });
+  document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+
+  document.getElementById("toggleAltAz").addEventListener("click", (e) => { state.overlays.altaz = !state.overlays.altaz; e.target.setAttribute("aria-pressed", String(state.overlays.altaz)); persistState(); drawSky(); });
+  document.getElementById("toggleEquatorial").addEventListener("click", (e) => { state.overlays.equatorial = !state.overlays.equatorial; e.target.setAttribute("aria-pressed", String(state.overlays.equatorial)); persistState(); drawSky(); });
+  document.getElementById("toggleZodiac").addEventListener("click", (e) => { state.overlays.zodiac = !state.overlays.zodiac; e.target.setAttribute("aria-pressed", String(state.overlays.zodiac)); persistState(); drawSky(); });
+
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : cur === "light" ? null : "dark";
+    if (next) document.documentElement.setAttribute("data-theme", next); else document.documentElement.removeAttribute("data-theme");
+    state.theme = next || "system";
+    persistState(); renderAll();
+  });
+  document.getElementById("helpToggle").addEventListener("click", () => openOverlay("conventionsOverlay"));
+  document.getElementById("closeConventionsBtn").addEventListener("click", () => closeOverlay("conventionsOverlay"));
+
+  document.getElementById("openReadoutBtn").addEventListener("click", () => openOverlay("readoutOverlay"));
+  document.getElementById("closeReadoutBtn").addEventListener("click", () => closeOverlay("readoutOverlay"));
+  document.getElementById("openLogBtn").addEventListener("click", () => openOverlay("logOverlay"));
+  document.getElementById("closeLogBtn").addEventListener("click", () => closeOverlay("logOverlay"));
+
+  document.querySelectorAll(".overlay-backdrop").forEach((el) => {
+    el.addEventListener("click", (e) => { if (e.target === el) closeOverlay(el.id); });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllOverlays(); });
+
+  window.addEventListener("resize", debounce(() => { sizeSkyBox(); drawSky(); }, 150));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => renderAll());
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { sizeSkyBox(); drawSky(); });
+  }
+}
+function openOverlay(id) { document.getElementById(id).classList.add("show"); }
+function closeOverlay(id) { document.getElementById(id).classList.remove("show"); }
+function closeAllOverlays() {
+  document.querySelectorAll(".overlay-backdrop.show").forEach((el) => el.classList.remove("show"));
+}
+// The largest square that fits .sky-canvas-area is not reliably solvable
+// with CSS aspect-ratio alone once both width and height are constrained by
+// a flex ancestor, so it's measured and set directly in pixels.
+function sizeSkyBox() {
+  const area = document.getElementById("skyCanvasArea");
+  const box = document.getElementById("skyCanvasBox");
+  const side = Math.max(160, Math.floor(Math.min(area.clientWidth, area.clientHeight)));
+  box.style.width = side + "px";
+  box.style.height = side + "px";
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+const STORAGE_KEY = "solarium.v3";
+function persistState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+function restoreState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    Object.assign(state, JSON.parse(raw));
+  } catch (e) { /* ignore corrupt/unavailable storage */ }
+}
+
+function init() {
+  restoreState();
+  if (state.theme === "dark" || state.theme === "light") document.documentElement.setAttribute("data-theme", state.theme);
+  document.getElementById("toggleAltAz").setAttribute("aria-pressed", String(state.overlays.altaz));
+  document.getElementById("toggleEquatorial").setAttribute("aria-pressed", String(state.overlays.equatorial));
+  document.getElementById("toggleZodiac").setAttribute("aria-pressed", String(state.overlays.zodiac));
+  wireControls();
+  sizeSkyBox();
+  renderAll();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+</script>
+</body>
+</html>
