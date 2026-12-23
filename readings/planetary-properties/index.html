@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planetary Properties</title>
+<!-- Texts are shown live from their own sites and are not copied here:
+     Nick Strobel, Astronomy Notes; OpenStax, Astronomy 2e. -->
+<style>
+:root{--ink:#1a1a1a;--navy:#14274e;--rule:#c9ced8;--soft:#f3f1ea;--split:50%}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:#fff;color:var(--ink);font:1rem/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;padding:.4rem 1rem;border-bottom:1px solid var(--rule)}
+h1{font:700 1.25rem/1.2 Georgia,"Times New Roman",serif;color:var(--navy);margin:0}
+.tabs{display:flex;gap:.4rem}
+.tabs button{font:inherit;font-weight:600;color:var(--navy);background:#fff;border:1px solid var(--navy);border-radius:.3rem;padding:.35rem .85rem;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+main{flex:1;min-height:0;display:flex}
+section{min-width:0;display:flex;flex-direction:column}
+#read{width:var(--split)}
+#answer{flex:1}
+.bar{display:flex;gap:1rem;justify-content:space-between;align-items:baseline;padding:.5rem 1rem;background:var(--soft);border-bottom:1px solid var(--rule)}
+.bar p{margin:0}
+#cite{font-size:.875rem}
+.bar a{color:var(--navy);white-space:nowrap;font-size:.875rem}
+.frames{flex:1;min-height:0;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+iframe.off{visibility:hidden}
+#divider{flex:0 0 12px;cursor:col-resize;background:var(--rule);display:grid;place-items:center;touch-action:none}
+#divider::before{content:"";width:3px;height:2.5rem;border-radius:2px;background:var(--navy)}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+body.dragging iframe{pointer-events:none}
+.missing{padding:1rem}
+@media (max-width:48rem){main{flex-direction:column}#read{width:auto;flex:1}#divider{display:none}#answer{border-top:3px solid var(--navy)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Planetary Properties</h1>
+<div class="tabs" role="tablist" aria-label="Reading">
+<button role="tab" id="tab-A" aria-controls="read" aria-selected="true">A: Mass</button>
+<button role="tab" id="tab-B" aria-controls="read" aria-selected="false" tabindex="-1">B: Size</button>
+<button role="tab" id="tab-C" aria-controls="read" aria-selected="false" tabindex="-1">C: Rotation</button>
+</div>
+</header>
+<main>
+<section id="read" role="tabpanel" aria-labelledby="tab-A">
+<div class="bar"><div><p id="task"></p><p id="cite"></p></div><a id="open" target="_blank" rel="noopener">Open in a new tab</a></div>
+<div class="frames" id="frames"></div>
+</section>
+<div id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the reading and the questions" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" tabindex="0"></div>
+<section id="answer" aria-label="Questions">
+<div class="bar"><p><strong>Questions</strong></p><a id="openform" target="_blank" rel="noopener">Open in a new tab</a></div>
+<div class="frames" id="formframe"></div>
+</section>
+</main>
+<script>
+// Paste the student link to the Google Form between the quotes.
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScXl1F96Aq0bm5euG9v0_0hDZRpNKk4ZHsz5TWqvEKt2vx-MA/viewform";
+
+const STROBEL = "https://www.astronomynotes.com/solarsys/s2.htm";
+const OPENSTAX = "https://openstax.org/books/astronomy-2e/pages/10-1-the-nearest-planets-an-overview";
+const PARTS = {
+  A: { url: STROBEL + "#A0.2", task: "Read the section <strong>Masses</strong>. Stop at the heading “Sizes and Volumes.”",
+       cite: "Nick Strobel, <em>Astronomy Notes</em>, “Determining Planet Properties”" },
+  B: { url: STROBEL + "#A0.3", task: "Read the section <strong>Sizes and Volumes</strong>. Stop at the heading “Densities and Compositions.” The Pluto and Charon diameters there are older values. NASA now lists Pluto’s diameter as about 2377 km.",
+       cite: "Nick Strobel, <em>Astronomy Notes</em>, “Determining Planet Properties”" },
+  C: { url: OPENSTAX + "#fs-id1168048292612", task: "Read the section <strong>Rotation of the Planets</strong>. Stop at the heading “Basic Properties of Venus and Mars.”",
+       cite: "OpenStax, <em>Astronomy 2e</em>, section 10.1" }
+};
+const $ = (id) => document.getElementById(id);
+const tabs = Object.keys(PARTS).map((k) => $("tab-" + k));
+
+// Each reading keeps its own frame, so students return to where they stopped.
+function show(k) {
+  const p = PARTS[k];
+  let f = $("frame-" + k);
+  if (!f) {
+    f = document.createElement("iframe");
+    f.id = "frame-" + k;
+    f.title = "Reading, Part " + k;
+    f.src = p.url;
+    $("frames").append(f);
+  }
+  document.querySelectorAll("#frames iframe").forEach((x) => { x.classList.toggle("off", x !== f); });
+  tabs.forEach((t) => { const on = t.id === "tab-" + k; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+  $("read").setAttribute("aria-labelledby", "tab-" + k);
+  $("task").innerHTML = p.task;
+  $("cite").innerHTML = p.cite;
+  $("open").href = p.url;
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => show(t.id.slice(-1));
+  t.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { const n = tabs[(i + step + tabs.length) % tabs.length]; n.focus(); n.click(); }
+  };
+});
+show("A");
+
+if (/^https:\/\/docs\.google\.com\/forms\//.test(FORM)) {
+  const f = document.createElement("iframe");
+  f.title = "Questions";
+  f.src = FORM.split("?")[0] + "?embedded=true";
+  $("formframe").append(f);
+  $("openform").href = FORM;
+} else {
+  $("openform").hidden = true;
+  $("formframe").innerHTML = '<p class="missing">The questions are not linked yet.</p>';
+}
+
+const d = $("divider");
+function split(v) {
+  v = Math.min(75, Math.max(25, Math.round(v)));
+  document.documentElement.style.setProperty("--split", v + "%");
+  d.setAttribute("aria-valuenow", v);
+}
+d.onpointerdown = (e) => { d.setPointerCapture(e.pointerId); document.body.classList.add("dragging"); };
+d.onpointermove = (e) => { if (d.hasPointerCapture(e.pointerId)) split(e.clientX / innerWidth * 100); };
+d.onlostpointercapture = () => document.body.classList.remove("dragging");
+d.onkeydown = (e) => { const s = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (s) { e.preventDefault(); split(+d.getAttribute("aria-valuenow") + s); } };
+</script>
+</body>
+</html>

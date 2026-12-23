@@ -17,6 +17,7 @@
     "globe": {"name": "Geoscience Globe", "text": "Explore the geology of Earth, the Moon and Mars.", "url": "/GCSC_Earth/", "courses": ["Planetary Science"]},
     "climate": {"name": "Exoplanet Climate Simulator", "text": "Test what makes a planet warm, cold or habitable.", "url": "/exoplanet-tools/exoplanet_climate_simulator.html", "courses": ["Planetary Science"]},
     "orbit": {"name": "Orbital and Planetary Calculator", "text": "Calculations for orbits and planets.", "url": "/exoplanet-tools/exoplanet-orbit-calculator.html", "courses": ["Planetary Science"]},
+    "planetary-properties": {"name": "Planetary Properties", "text": "Reading and questions for Unit 1.", "url": "readings/planetary-properties/", "courses": ["Planetary Science"]},
     "ionic": {"name": "Writing Ionic Formulas", "text": "Practice combining ions into formulas.", "url": "tools/ionic-formulas/", "courses": ["Chemistry (ICP)"]},
     "balancing": {"name": "Balancing Act", "text": "Check your own work on balancing equations.", "url": "tools/balancing-act/", "courses": ["Chemistry (ICP)"]}
   }
